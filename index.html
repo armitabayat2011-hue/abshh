@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8" />
+<title>🔥 آزمایشگاه احتمال — نسخه نئونی پیشرفته</title>
+<style>
+    body {
+        background: radial-gradient(circle at center, #0b0f26, #000218, #000);
+        color: #e6eaff;
+        font-family: "Tahoma", sans-serif;
+        direction: rtl;
+        text-align: center;
+        padding-bottom: 50px;
+    }
+    h1 {
+        font-size: 40px;
+        margin-top: 20px;
+        color: #8ab4ff;
+        text-shadow: 0 0 20px #345bff, 0 0 40px #345bff;
+    }
+    .card {
+        background: rgba(255,255,255,0.07);
+        border: 1px solid rgba(150,200,255,0.25);
+        border-radius: 20px;
+        width: 90%;
+        max-width: 650px;
+        padding: 25px;
+        margin: 25px auto;
+        box-shadow: 0 0 40px rgba(0,80,255,0.4);
+        backdrop-filter: blur(12px);
+    }
+    button {
+        background: linear-gradient(45deg, #345bff, #8929ff);
+        color: white;
+        padding: 12px 22px;
+        border: none;
+        border-radius: 12px;
+        font-size: 15px;
+        cursor: pointer;
+        transition: .2s;
+        box-shadow: 0 0 20px #345bff88;
+    }
+    button:hover { transform: scale(1.06); }
+
+    input {
+        background: rgba(255,255,255,0.2);
+        border: none;
+        padding: 8px;
+        margin: 5px;
+        border-radius: 8px;
+        color: #fff;
+        text-align: center;
+        width: 80px;
+    }
+
+    canvas {
+        margin-top: 25px;
+        background: #0f1a3a;
+        border-radius: 15px;
+        width: 92%;
+        max-width: 500px;
+        box-shadow: 0 0 25px #223;
+    }
+
+    /* تاس سه‌بعدی */
+    .dice-box {
+        perspective: 900px;
+        height: 150px;
+        margin: 20px auto;
+    }
+    .dice {
+        width: 100px;
+        height: 100px;
+        position: relative;
+        margin: auto;
+        transform-style: preserve-3d;
+        transition: transform 1.1s cubic-bezier(.19,1.29,.51,1.01);
+    }
+    .face {
+        position: absolute;
+        width: 100px;
+        height: 100px;
+        border-radius: 12px;
+        background: rgba(255,255,255,0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 38px;
+        color: white;
+        border: 2px solid rgba(255,255,255,0.3);
+        text-shadow: 0 0 18px #fff;
+    }
+    .face:nth-child(1){ transform: rotateY(0deg) translateZ(50px); }
+    .face:nth-child(2){ transform: rotateY(90deg) translateZ(50px); }
+    .face:nth-child(3){ transform: rotateY(180deg) translateZ(50px); }
+    .face:nth-child(4){ transform: rotateY(-90deg) translateZ(50px); }
+    .face:nth-child(5){ transform: rotateX(90deg) translateZ(50px); }
+    .face:nth-child(6){ transform: rotateX(-90deg) translateZ(50px); }
+</style>
+</head>
+
+<body>
+
+<h1>🔥 آزمایشگاه احتمال — نسخه نئونی حرفه‌ای</h1>
+
+<!-- ———————————————————————— سکه ———————————————————————— -->
+<div class="card">
+    <h2>🪙 شبیه‌ساز سکه نئونی</h2>
+    تعداد آزمایش:
+    <input id="coinTrials" type="number" value="300">
+    <button onclick="runCoin()">اجرا</button>
+    <p id="coinResult"></p>
+    <canvas id="coinChart" height="210"></canvas>
+</div>
+
+<!-- ———————————————————————— تاس سه‌بعدی ———————————————————————— -->
+<div class="card">
+    <h2>🎲 تاس سه‌بعدی نئونی</h2>
+    تعداد آزمایش:
+    <input id="diceTrials" type="number" value="250">
+    <button onclick="runDice()">اجرا</button>
+
+    <div class="dice-box">
+        <div class="dice" id="dice3D">
+            <div class="face">1</div>
+            <div class="face">2</div>
+            <div class="face">3</div>
+            <div class="face">4</div>
+            <div class="face">5</div>
+            <div class="face">6</div>
+        </div>
+    </div>
+
+    <p id="diceResult"></p>
+    <canvas id="diceChart" height="210"></canvas>
+</div>
+
+<!-- ———————————————————————— کیسه توپ‌ها ———————————————————————— -->
+<div class="card">
+    <h2>⚪ کیسه توپ‌ها (نئونی)</h2>
+    قرمز <input id="red" type="number" value="3">
+    آبی  <input id="blue" type="number" value="3">
+    سبز  <input id="green" type="number" value="3">
+    <br><br>
+    تعداد آزمایش:
+    <input id="bagTrials" type="number" value="300">
+    <button onclick="runBag()">اجرا</button>
+    <p id="bagResult"></p>
+    <canvas id="bagChart" height="210"></canvas>
+</div>
+
+<script>
+/* رسم نمودار ساده نئونی */
+function drawChart(canvasId, labels, data) {
+    const c = document.getElementById(canvasId);
+    const ctx = c.getContext("2d");
+    c.width = c.clientWidth;
+
+    ctx.clearRect(0,0,c.width,250);
+
+    const max = Math.max(...data);
+    let x = 45;
+    const barWidth = 55;
+    const gap = 40;
+
+    data.forEach((value, i) => {
+        const h = (value / max) * 150;
+
+        ctx.fillStyle = "#6e8bff";
+        ctx.shadowColor = "#6e8bff";
+        ctx.shadowBlur = 25;
+        ctx.fillRect(x, 200 - h, barWidth, h);
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#dfe8ff";
+        ctx.font = "16px Arial";
+        ctx.fillText(labels[i], x + 10, 220);
+
+        x += barWidth + gap;
+    });
+}
+
+/* ———————————————— سکه ———————————————— */
+function runCoin() {
+    const t = parseInt(document.getElementById("coinTrials").value);
+    let heads = 0;
+
+    for (let i = 0; i < t; i++)
+        if (Math.random() < 0.5) heads++;
+
+    const tails = t - heads;
+    document.getElementById("coinResult").innerText =
+        `شیر: ${heads} — خط: ${tails}`;
+
+    drawChart("coinChart", ["شیر", "خط"], [heads, tails]);
+}
+
+/* ———————————————— تاس ———————————————— */
+function runDice() {
+    const dice3D = document.getElementById("dice3D");
+    const t = parseInt(document.getElementById("diceTrials").value);
+
+    const count = [0,0,0,0,0,0];
+
+    for (let i=0; i<t; i++){
+        let r = Math.floor(Math.random()*6);
+        count[r]++;
+    }
+
+    const rx = Math.floor(Math.random()*360);
+    const ry = Math.floor(Math.random()*360);
+    dice3D.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+
+    document.getElementById("diceResult").innerText =
+        count.map((v,i)=>`${i+1}: ${v}`).join(" — ");
+
+    drawChart("diceChart", ["1","2","3","4","5","6"], count);
+}
+
+/* ———————————————— کیسه توپ ———————————————— */
+function runBag() {
+    const r = +document.getElementById("red").value;
+    const b = +document.getElementById("blue").value;
+    const g = +document.getElementById("green").value;
+    const t = +document.getElementById("bagTrials").value;
+
+    const bag = [];
+    for (let i=0;i<r;i++) bag.push("قرمز");
+    for (let i=0;i<b;i++) bag.push("آبی");
+    for (let i=0;i<g;i++) bag.push("سبز");
+
+    const count = {قرمز:0, آبی:0, سبز:0};
+
+    for(let i=0;i<t;i++){
+        const pick = bag[Math.floor(Math.random()*bag.length)];
+        count[pick]++;
+    }
+
+    document.getElementById("bagResult").innerText =
+        `قرمز: ${count.قرمز} — آبی: ${count.آبی} — سبز: ${count.سبز}`;
+
+    drawChart("bagChart",
+        ["قرمز","آبی","سبز"],
+        [count.قرمز, count.آبی, count.سبز]
+    );
+}
+</script>
+
+</body>
+</html>
